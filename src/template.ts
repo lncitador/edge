@@ -142,13 +142,17 @@ export class Template extends Macroable {
     slots: { [key: string]: any },
     caller: { filename: string; line: number; col: number }
   ) {
-    return {
-      ...this.#sharedState,
-      ...props,
-      $slots: slots,
-      $caller: caller,
-      $props: this.#compiler.compat ? new Props(props) : new ComponentProps(props),
-    }
+    /**
+     * The shared state (globals + locals) is linked as the prototype instead
+     * of being copied: apps register dozens of globals and copying all of
+     * them for every component call dominated the cost of small components.
+     * Reads fall through to the shared state, writes stay on the component.
+     */
+    const state = Object.assign(Object.create(this.#sharedState), props)
+    state.$slots = slots
+    state.$caller = caller
+    state.$props = this.#compiler.compat ? new Props(props) : new ComponentProps(props)
+    return state
   }
 
   /**

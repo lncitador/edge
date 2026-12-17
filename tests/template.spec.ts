@@ -249,3 +249,26 @@ test.group('Template', (group) => {
     assert.equal(partailWithInlineVariables(template, {}, {}, 'virk').trim(), 'Hello virk')
   })
 })
+
+test.group('Template | component state', () => {
+  test('component state reads shared state and keeps writes local', ({ assert }) => {
+    const processor = new Processor()
+    const compiler = new Compiler(loader, tags, processor, { cache: false })
+    const template = new Template(compiler, { title: 'global', site: 'izzy' }, {}, processor)
+
+    const state = template.getComponentState(
+      { title: 'prop' },
+      {},
+      { filename: '', line: 1, col: 0 }
+    )
+    assert.equal(state.title, 'prop')
+    assert.equal(state.site, 'izzy')
+    assert.isTrue('site' in state)
+    assert.equal(state.$props.get('title'), 'prop')
+
+    state.site = 'changed'
+    const other = template.getComponentState({}, {}, { filename: '', line: 1, col: 0 })
+    assert.equal(other.site, 'izzy')
+    assert.equal(other.title, 'global')
+  })
+})
